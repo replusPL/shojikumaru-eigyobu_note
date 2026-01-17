@@ -1,0 +1,27 @@
+# Core dependencies
+python-dotenv==1.0.0
+requests==2.31.0
+
+# OpenAI API
+openai==1.12.0
+
+# Web scraping and searching
+beautifulsoup4==4.12.3
+lxml==5.1.0
+duckduckgo-search==4.4.3
+
+# Browser automation (Selenium)
+selenium==4.17.2
+webdriver-manager==4.0.1
+
+# Alternative browser automation (Playwright - optional)
+playwright==1.41.2
+
+# Image handling
+Pillow==10.2.0
+
+# Markdown processing
+markdown==3.5.2
+
+# Rate limiting and utilities
+tenacity==8.2.3
