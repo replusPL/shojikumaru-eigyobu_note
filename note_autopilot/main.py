@@ -50,7 +50,12 @@ class NoteAutoPilot:
 
         # Initialize modules
         self.researcher = Researcher(self.openai_key, demo_mode=self.demo_mode)
-        self.writer = Writer(self.openai_key, demo_mode=self.demo_mode)
+        self.writer = Writer(
+            self.openai_key,
+            self.gemini_key,
+            demo_mode=self.demo_mode,
+            prefer_gemini=True
+        )
         self.visualizer = Visualizer(
             self.openai_key,
             self.gemini_key,

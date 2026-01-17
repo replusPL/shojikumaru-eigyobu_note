@@ -11,17 +11,17 @@ NoteAutoPilotは、Meta広告関連のサービス（運用代行・コンサル
 1. **トレンドリサーチ**: キーワードに基づいた最新トレンドの抽出
 2. **競合分析**: 上位記事の構成分析
 3. **タイトル生成**: クリック率の高いタイトル案を複数生成
-4. **記事執筆**: SEOを意識した本文の自動生成
+4. **記事執筆**: Google GeminiまたはOpenAI GPTによるSEO最適化記事の自動生成
 5. **ビジュアル強化**: AI図解生成（nanobanana）と画像の自動挿入
 6. **自動投稿**: note.comへの下書き保存を自動化
 
 ## 🛠️ 技術スタック
 
 - **言語**: Python 3.9以上
-- **AI**: OpenAI API (GPT-4o/GPT-4o-mini)、Google Gemini API (nanobanana)
+- **AI（記事生成）**: Google Gemini API (Gemini 2.0 Flash) または OpenAI API (GPT-4o/GPT-4o-mini)
+- **AI（図解生成）**: nanobanana (Gemini 2.0 Flash Image)
 - **検索**: DuckDuckGo Search API
 - **画像**: Unsplash API
-- **図解生成**: nanobanana (Gemini 2.0 Flash Image)
 - **ブラウザ自動化**: Selenium + ChromeDriver
 - **環境管理**: python-dotenv
 
@@ -31,18 +31,20 @@ NoteAutoPilotは、Meta広告関連のサービス（運用代行・コンサル
 
 以下のAPIキーを取得してください：
 
-#### OpenAI API（必須）
+#### OpenAI API（オプション - Gemini APIの代替）
 1. [OpenAI Platform](https://platform.openai.com/)にアクセス
 2. アカウント作成・ログイン
 3. API Keys → Create new secret keyでキーを生成
 4. 料金プラン: 従量課金制（記事1本あたり約$0.50-1.00程度）
+5. Gemini APIが設定されている場合、OpenAIは使用されません（フォールバック用）
 
-#### Google Gemini API（図解生成に必要）
+#### Google Gemini API（記事執筆 + 図解生成に使用、推奨）
 1. [Google AI Studio](https://aistudio.google.com/app/apikey)にアクセス
 2. Googleアカウントでログイン
 3. 「Get API key」→「Create API key」でキーを生成
-4. nanobanana (Gemini 2.0 Flash Image) で自動的に図解画像を生成
-5. 無料プラン: 毎月の無料リクエスト枠あり
+4. **Gemini 2.0 Flash**で記事執筆、**nanobanana (Gemini 2.0 Flash Image)** で図解画像を生成
+5. **無料プラン**: 毎月1500リクエストまで無料（記事生成も図解生成も両方カバー可能）
+6. OpenAI APIよりもコストが安く、無料枠が充実しているため推奨
 
 #### Unsplash API（オプション）
 1. [Unsplash Developers](https://unsplash.com/developers)にアクセス
@@ -308,16 +310,22 @@ DEMO_MODE=true
 
 ## 📈 コスト目安
 
-### OpenAI API（記事1本あたり）
-- GPT-4o使用: 約$0.80-1.20
-- GPT-4o-mini使用: 約$0.10-0.20
+### Google Gemini API（推奨）
+- **記事1本あたり**: 無料枠内なら **0円**
+- **無料プラン**: 月1500リクエストまで無料
+- **月間100記事生成の場合**: 無料枠内なら **0円**（記事生成100回 + 図解生成200回程度でも無料枠内）
+
+### OpenAI API（代替）
+- **記事1本あたり**: GPT-4o使用で約$0.80-1.20、GPT-4o-mini使用で約$0.10-0.20
+- **月間100記事生成の場合**: GPT-4o: $80-120/月、GPT-4o-mini: $10-20/月
 
 ### Unsplash API
 - 無料プラン: 50リクエスト/時間（十分）
 
-### 月間100記事生成の場合
-- GPT-4o: $80-120/月
-- GPT-4o-mini: $10-20/月
+### 推奨構成（コスト最適化）
+- **Gemini API**: 記事生成 + 図解生成 → **完全無料**（月1500リクエスト以内）
+- **Unsplash API**: 画像取得 → 無料
+- **合計**: 月間100記事でも **0円** で運用可能！
 
 ## 🤝 コントリビューション
 

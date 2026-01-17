@@ -1,6 +1,6 @@
 """
 Writer Module for NoteAutoPilot
-Handles article structure creation and content generation
+Handles article structure creation and content generation using OpenAI or Google Gemini
 """
 
 import os
@@ -9,20 +9,118 @@ from typing import List, Dict, Optional
 from openai import OpenAI
 from tenacity import retry, stop_after_attempt, wait_exponential
 
+try:
+    import google.generativeai as genai
+    GEMINI_AVAILABLE = True
+except ImportError:
+    GEMINI_AVAILABLE = False
+
 
 class Writer:
     """Article structure and content generation"""
 
-    def __init__(self, openai_api_key: str, demo_mode: bool = False):
+    def __init__(
+        self,
+        openai_api_key: str = None,
+        gemini_api_key: str = None,
+        demo_mode: bool = False,
+        prefer_gemini: bool = True
+    ):
         """
         Initialize the writer
 
         Args:
             openai_api_key: OpenAI API key for content generation
+            gemini_api_key: Google Gemini API key for content generation
             demo_mode: If True, use dummy data instead of real API calls
+            prefer_gemini: If True and Gemini is available, use Gemini instead of OpenAI
         """
         self.demo_mode = demo_mode
-        self.client = OpenAI(api_key=openai_api_key) if openai_api_key else None
+        self.prefer_gemini = prefer_gemini
+
+        # Initialize OpenAI
+        self.openai_client = OpenAI(api_key=openai_api_key) if openai_api_key else None
+
+        # Initialize Gemini
+        self.gemini_key = gemini_api_key
+        if gemini_api_key and GEMINI_AVAILABLE:
+            genai.configure(api_key=gemini_api_key)
+            self.gemini_model = genai.GenerativeModel('gemini-2.0-flash-exp')
+        else:
+            self.gemini_model = None
+
+        # Determine which AI to use
+        if prefer_gemini and self.gemini_model:
+            self.ai_provider = "gemini"
+            print("  ℹ️  Writer: Using Gemini API for content generation")
+        elif self.openai_client:
+            self.ai_provider = "openai"
+            print("  ℹ️  Writer: Using OpenAI API for content generation")
+        else:
+            self.ai_provider = None
+            if not demo_mode:
+                print("  ⚠️  Writer: No API keys configured, switching to demo mode")
+                self.demo_mode = True
+
+    def _generate_with_ai(self, prompt: str, response_format: str = "text", temperature: float = 0.7, max_tokens: int = 2000) -> str:
+        """
+        Generate content using available AI (Gemini or OpenAI)
+
+        Args:
+            prompt: The prompt to send to AI
+            response_format: "text" or "json"
+            temperature: Temperature for generation
+            max_tokens: Maximum tokens to generate
+
+        Returns:
+            Generated content as string
+        """
+        if self.ai_provider == "gemini" and self.gemini_model:
+            try:
+                generation_config = genai.GenerationConfig(
+                    temperature=temperature,
+                    max_output_tokens=max_tokens,
+                )
+
+                response = self.gemini_model.generate_content(
+                    prompt,
+                    generation_config=generation_config
+                )
+
+                return response.text
+
+            except Exception as e:
+                print(f"  ⚠️  Gemini API error: {e}")
+                # Fallback to OpenAI if available
+                if self.openai_client:
+                    print("  ℹ️  Falling back to OpenAI...")
+                    return self._generate_with_openai(prompt, response_format, temperature, max_tokens)
+                raise
+
+        elif self.ai_provider == "openai" and self.openai_client:
+            return self._generate_with_openai(prompt, response_format, temperature, max_tokens)
+
+        else:
+            raise Exception("No AI provider available")
+
+    def _generate_with_openai(self, prompt: str, response_format: str = "text", temperature: float = 0.7, max_tokens: int = 2000) -> str:
+        """Generate content using OpenAI"""
+        response_format_param = {"type": "json_object"} if response_format == "json" else None
+
+        response = self.openai_client.chat.completions.create(
+            model="gpt-4o-mini",
+            messages=[
+                {"role": "system", "content": "あなたは優秀なSEOライター・コンテンツストラテジストです。" + (
+                    "JSON形式で正確に出力してください。" if response_format == "json" else ""
+                )},
+                {"role": "user", "content": prompt}
+            ],
+            temperature=temperature,
+            max_tokens=max_tokens,
+            response_format=response_format_param
+        )
+
+        return response.choices[0].message.content
 
     def create_article_structure(
         self,
@@ -46,7 +144,7 @@ class Writer:
         Returns:
             Article structure with sections and subsections
         """
-        if self.demo_mode or not self.client:
+        if self.demo_mode or self.ai_provider is None:
             return self._get_dummy_structure(title, keyword)
 
         try:
@@ -108,20 +206,10 @@ class Writer:
 
 JSON形式のみを出力してください。"""
 
-            print(f"🤖 Creating article structure for: {title[:50]}...")
+            print(f"🤖 Creating article structure for: {title[:50]}... (using {self.ai_provider.upper()})")
 
-            response = self.client.chat.completions.create(
-                model="gpt-4o-mini",
-                messages=[
-                    {"role": "system", "content": "あなたは優秀なSEOライター・コンテンツストラテジストです。JSON形式で正確に出力してください。"},
-                    {"role": "user", "content": prompt}
-                ],
-                temperature=0.7,
-                max_tokens=2000,
-                response_format={"type": "json_object"}
-            )
+            content = self._generate_with_ai(prompt, response_format="json", temperature=0.7, max_tokens=2000)
 
-            content = response.choices[0].message.content
             structure = json.loads(content)
             structure["title"] = title
             structure["keyword"] = keyword
@@ -143,7 +231,7 @@ JSON形式のみを出力してください。"""
         Returns:
             Complete article in Markdown format
         """
-        if self.demo_mode or not self.client:
+        if self.demo_mode or self.ai_provider is None:
             return self._get_dummy_article(structure)
 
         try:
@@ -185,19 +273,22 @@ Markdown形式で出力してください:
 
 本文のみを出力し、タイトルは含めないでください。"""
 
-            print(f"✍️  Writing article content ({len(sections)} sections)...")
+            print(f"✍️  Writing article content ({len(sections)} sections)... (using {self.ai_provider.upper()})")
 
-            response = self.client.chat.completions.create(
-                model="gpt-4o",
-                messages=[
-                    {"role": "system", "content": "あなたは優秀なSEOライター・コンテンツマーケターです。読者の心を動かす、価値ある記事を執筆してください。"},
-                    {"role": "user", "content": prompt}
-                ],
-                temperature=0.7,
-                max_tokens=4000
-            )
-
-            article_content = response.choices[0].message.content.strip()
+            # Use higher model for article writing with OpenAI
+            if self.ai_provider == "openai":
+                response = self.openai_client.chat.completions.create(
+                    model="gpt-4o",
+                    messages=[
+                        {"role": "system", "content": "あなたは優秀なSEOライター・コンテンツマーケターです。読者の心を動かす、価値ある記事を執筆してください。"},
+                        {"role": "user", "content": prompt}
+                    ],
+                    temperature=0.7,
+                    max_tokens=4000
+                )
+                article_content = response.choices[0].message.content.strip()
+            else:
+                article_content = self._generate_with_ai(prompt, temperature=0.7, max_tokens=4000)
 
             # Add title at the beginning
             full_article = f"# {title}\n\n{article_content}"
@@ -439,14 +530,15 @@ def main():
 
     load_dotenv()
 
-    api_key = os.getenv("OPENAI_API_KEY")
+    openai_key = os.getenv("OPENAI_API_KEY")
+    gemini_key = os.getenv("GEMINI_API_KEY")
     demo_mode = os.getenv("DEMO_MODE", "false").lower() == "true"
 
-    if not api_key and not demo_mode:
-        print("❌ OPENAI_API_KEY not found. Running in demo mode.")
+    if not openai_key and not gemini_key and not demo_mode:
+        print("❌ OPENAI_API_KEY or GEMINI_API_KEY not found. Running in demo mode.")
         demo_mode = True
 
-    writer = Writer(api_key, demo_mode=demo_mode)
+    writer = Writer(openai_key, gemini_key, demo_mode=demo_mode, prefer_gemini=True)
 
     # Test data
     title = "【2024年最新】Meta広告のBAN対策完全ガイド｜優遇アカウント活用法"

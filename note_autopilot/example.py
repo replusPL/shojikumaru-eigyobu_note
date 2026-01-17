@@ -25,8 +25,8 @@ def example_research_only():
     print("Example 1: Research & Title Generation")
     print("=" * 60)
 
-    api_key = os.getenv("OPENAI_API_KEY")
-    researcher = Researcher(api_key, demo_mode=not api_key)
+    openai_key = os.getenv("OPENAI_API_KEY")
+    researcher = Researcher(openai_key, demo_mode=not openai_key)
 
     keyword = "Meta広告 BAN対策"
 
@@ -53,10 +53,11 @@ def example_full_article():
     print("Example 2: Full Article Generation")
     print("=" * 60)
 
-    api_key = os.getenv("OPENAI_API_KEY")
+    openai_key = os.getenv("OPENAI_API_KEY")
+    gemini_key = os.getenv("GEMINI_API_KEY")
 
-    researcher = Researcher(api_key, demo_mode=not api_key)
-    writer = Writer(api_key, demo_mode=not api_key)
+    researcher = Researcher(openai_key, demo_mode=not openai_key)
+    writer = Writer(openai_key, gemini_key, demo_mode=not (openai_key or gemini_key), prefer_gemini=True)
 
     keyword = "Meta広告 優遇アカウント"
 
@@ -95,13 +96,13 @@ def example_with_visuals():
     print("Example 3: Article with Visual Enhancement")
     print("=" * 60)
 
-    api_key = os.getenv("OPENAI_API_KEY")
+    openai_key = os.getenv("OPENAI_API_KEY")
     gemini_key = os.getenv("GEMINI_API_KEY")
     unsplash_key = os.getenv("UNSPLASH_ACCESS_KEY")
 
-    researcher = Researcher(api_key, demo_mode=not api_key)
-    writer = Writer(api_key, demo_mode=not api_key)
-    visualizer = Visualizer(api_key, gemini_key, unsplash_key, demo_mode=not api_key)
+    researcher = Researcher(openai_key, demo_mode=not openai_key)
+    writer = Writer(openai_key, gemini_key, demo_mode=not (openai_key or gemini_key), prefer_gemini=True)
+    visualizer = Visualizer(openai_key, gemini_key, unsplash_key, demo_mode=not (openai_key or gemini_key))
 
     keyword = "Meta広告 運用代行"
 
