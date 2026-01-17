@@ -29,6 +29,7 @@ class NoteAutoPilot:
 
         # API Keys
         self.openai_key = os.getenv("OPENAI_API_KEY")
+        self.gemini_key = os.getenv("GEMINI_API_KEY")
         self.unsplash_key = os.getenv("UNSPLASH_ACCESS_KEY")
 
         # Note.com credentials
@@ -52,6 +53,7 @@ class NoteAutoPilot:
         self.writer = Writer(self.openai_key, demo_mode=self.demo_mode)
         self.visualizer = Visualizer(
             self.openai_key,
+            self.gemini_key,
             self.unsplash_key,
             demo_mode=self.demo_mode
         )
@@ -68,6 +70,12 @@ class NoteAutoPilot:
                 print("  ℹ️  Running in DEMO mode (no API calls)")
         else:
             print("  ✓ OpenAI API key configured")
+
+        if not self.gemini_key:
+            print("  ⚠️  GEMINI_API_KEY not set - diagram generation will be skipped")
+            print("      Get API key at: https://aistudio.google.com/app/apikey")
+        else:
+            print("  ✓ Gemini API key configured (nanobanana)")
 
         if not self.unsplash_key:
             print("  ⚠️  UNSPLASH_ACCESS_KEY not set - using dummy images")
@@ -184,8 +192,12 @@ class NoteAutoPilot:
             print("🎨 STEP 3: Visual Enhancement (Diagrams & Images)")
             print("-" * 60)
 
-            diagrams = self.visualizer.generate_diagrams(article_content, structure)
-            print(f"✅ Generated {len(diagrams)} diagrams")
+            diagram_paths = self.visualizer.generate_diagram_images(
+                article_content,
+                structure,
+                output_dir=os.path.join(self.output_dir, "diagrams")
+            )
+            print(f"✅ Generated {len(diagram_paths)} diagram images with nanobanana")
 
             images = self.visualizer.fetch_images(structure, num_images_per_section=1)
             total_images = sum(len(imgs) for imgs in images.values())
@@ -194,7 +206,7 @@ class NoteAutoPilot:
             enhanced_article = self.visualizer.enhance_article_with_visuals(
                 article_content,
                 structure,
-                diagrams,
+                diagram_paths,
                 images
             )
             print(f"✅ Article enhanced with visuals")
@@ -205,7 +217,7 @@ class NoteAutoPilot:
                 f.write(enhanced_article)
 
             results["visuals"] = {
-                "diagrams_count": len(diagrams),
+                "diagrams_count": len(diagram_paths),
                 "images_count": total_images,
                 "final_file": enhanced_file
             }
@@ -244,8 +256,8 @@ class NoteAutoPilot:
             print(f"Title: {selected_title}")
             print(f"Content: {len(enhanced_article)} characters")
             print(f"Sections: {len(structure.get('sections', []))}")
-            print(f"Diagrams: {len(diagrams)}")
-            print(f"Images: {total_images}")
+            print(f"Diagram Images: {len(diagram_paths)}")
+            print(f"Photos: {total_images}")
             print(f"\nFiles saved to: {self.output_dir}/")
             print(f"  - Research: research_results.json")
             print(f"  - Structure: article_structure.json")

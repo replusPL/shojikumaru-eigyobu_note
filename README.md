@@ -12,15 +12,16 @@ NoteAutoPilotは、Meta広告関連のサービス（運用代行・コンサル
 2. **競合分析**: 上位記事の構成分析
 3. **タイトル生成**: クリック率の高いタイトル案を複数生成
 4. **記事執筆**: SEOを意識した本文の自動生成
-5. **ビジュアル強化**: 図解（Mermaid）と画像の自動挿入
+5. **ビジュアル強化**: AI図解生成（nanobanana）と画像の自動挿入
 6. **自動投稿**: note.comへの下書き保存を自動化
 
 ## 🛠️ 技術スタック
 
 - **言語**: Python 3.9以上
-- **AI**: OpenAI API (GPT-4o/GPT-4o-mini)
+- **AI**: OpenAI API (GPT-4o/GPT-4o-mini)、Google Gemini API (nanobanana)
 - **検索**: DuckDuckGo Search API
 - **画像**: Unsplash API
+- **図解生成**: nanobanana (Gemini 2.0 Flash Image)
 - **ブラウザ自動化**: Selenium + ChromeDriver
 - **環境管理**: python-dotenv
 
@@ -35,6 +36,13 @@ NoteAutoPilotは、Meta広告関連のサービス（運用代行・コンサル
 2. アカウント作成・ログイン
 3. API Keys → Create new secret keyでキーを生成
 4. 料金プラン: 従量課金制（記事1本あたり約$0.50-1.00程度）
+
+#### Google Gemini API（図解生成に必要）
+1. [Google AI Studio](https://aistudio.google.com/app/apikey)にアクセス
+2. Googleアカウントでログイン
+3. 「Get API key」→「Create API key」でキーを生成
+4. nanobanana (Gemini 2.0 Flash Image) で自動的に図解画像を生成
+5. 無料プラン: 毎月の無料リクエスト枠あり
 
 #### Unsplash API（オプション）
 1. [Unsplash Developers](https://unsplash.com/developers)にアクセス
@@ -114,6 +122,9 @@ nano .env  # または好きなエディタで開く
 ```env
 # OpenAI API（必須）
 OPENAI_API_KEY=sk-xxxxxxxxxxxxxxxxxxxxxxxxxx
+
+# Google Gemini API（図解生成に必要）
+GEMINI_API_KEY=your_gemini_api_key_here
 
 # Unsplash API（オプション - 設定しない場合はダミー画像を使用）
 UNSPLASH_ACCESS_KEY=your_unsplash_access_key

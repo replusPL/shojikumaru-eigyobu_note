@@ -96,11 +96,12 @@ def example_with_visuals():
     print("=" * 60)
 
     api_key = os.getenv("OPENAI_API_KEY")
+    gemini_key = os.getenv("GEMINI_API_KEY")
     unsplash_key = os.getenv("UNSPLASH_ACCESS_KEY")
 
     researcher = Researcher(api_key, demo_mode=not api_key)
     writer = Writer(api_key, demo_mode=not api_key)
-    visualizer = Visualizer(api_key, unsplash_key, demo_mode=not api_key)
+    visualizer = Visualizer(api_key, gemini_key, unsplash_key, demo_mode=not api_key)
 
     keyword = "Meta広告 運用代行"
 
@@ -116,14 +117,14 @@ def example_with_visuals():
     article = writer.write_article(structure)
 
     # Add visuals
-    print("\n🎨 Adding diagrams and images...")
-    diagrams = visualizer.generate_diagrams(article, structure)
+    print("\n🎨 Adding diagram images with nanobanana and photos...")
+    diagram_paths = visualizer.generate_diagram_images(article, structure, output_dir="./outputs/diagrams")
     images = visualizer.fetch_images(structure, num_images_per_section=1)
-    enhanced = visualizer.enhance_article_with_visuals(article, structure, diagrams, images)
+    enhanced = visualizer.enhance_article_with_visuals(article, structure, diagram_paths, images)
 
     print(f"\n✅ Enhanced article completed!")
-    print(f"   - Diagrams: {len(diagrams)}")
-    print(f"   - Images: {sum(len(imgs) for imgs in images.values())}")
+    print(f"   - Diagram Images: {len(diagram_paths)}")
+    print(f"   - Photos: {sum(len(imgs) for imgs in images.values())}")
 
     # Save
     os.makedirs("./outputs", exist_ok=True)
